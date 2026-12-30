@@ -55,6 +55,14 @@ canvas.firma{width:100%;height:170px;border:1.5px dashed var(--txt3);border-radi
 #hecho{border:2px solid var(--verde);background:#E7F6EE;display:none}
 #hecho .bot{display:grid;gap:8px;grid-template-columns:1fr 1fr;margin-top:10px}
 @media(max-width:640px){#hecho .bot{grid-template-columns:1fr}}
+small.ok{color:var(--verde);font-weight:700}small.mal{color:var(--rojo);font-weight:700}
+#salido{display:none;border:1.5px solid var(--borde);background:#fff;border-radius:10px;padding:10px 12px;margin-top:10px}
+#avisos button,#avisos .av{display:block;width:100%;text-align:left;margin-top:6px;font-weight:400;font-size:15px}
+#avisos b{color:var(--oscuro)}#avisos{max-height:250px;overflow-y:auto}#avisos button{padding:8px 10px;margin-top:4px;line-height:1.25}
+#avBox{border:1.5px solid var(--verde);border-radius:10px;padding:0 12px;margin-bottom:14px}
+#avBox summary{padding:13px 0;font-size:17px}
+#avBox[open]{padding-bottom:12px}
+.piezas{display:grid;grid-template-columns:1fr 110px;gap:6px 10px}.piezas label{margin:0}
 .nota{font-size:13px;color:var(--txt3);margin:6px 0 0}
 #lista div{display:flex;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--borde);font-size:15px}
 #lista span{flex:1}
@@ -83,6 +91,12 @@ details summary{font-weight:800;color:var(--oscuro);cursor:pointer}
 
 <section>
   <h2>Datos generales</h2>
+  <details id="avBox">
+    <summary>Avisos de hoy<span id="nAvisos"></span></summary>
+    <div id="avisos"></div>
+    <div id="avMsg"></div>
+    <button type="button" class="sec" onclick="verAvisos()" style="width:100%;margin-top:8px">Actualizar avisos</button>
+  </details>
   <label>Buscar instalación conocida</label>
   <input id="buscar" type="search" placeholder="Nombre, cliente o dirección">
   <div id="resultados"></div>
@@ -125,11 +139,13 @@ details summary{font-weight:800;color:var(--oscuro);cursor:pointer}
 <section>
   <h2>Servicio de reparación</h2>
   <div class="g">
-    <div class="c2"><label>Desplazamiento (€ sin IVA)</label><input id="desplaz" inputmode="decimal" class="calc"></div>
+    <div class="c2"><label>Desplazamiento (€ sin IVA)</label><input id="desplaz" inputmode="decimal" class="calc"><div class="fila" style="margin-top:6px"><button type="button" class="sec" onclick="zona(1)">Zona 1<br><small>hasta 40 km</small></button><button type="button" class="sec" onclick="zona(2)">Zona 2<br><small>más de 40 km</small></button></div></div>
     <div class="c2 m3"><label>Mano de obra (€/hora sin IVA)</label><input id="preciohora" inputmode="decimal" class="calc"></div>
     <div class="c2 m3"><label>Horas</label><input id="horas" inputmode="decimal" class="calc"></div>
     <div class="c2 m3"><label>Total mano de obra</label><input id="t_mo" readonly tabindex="-1"></div>
-    <div class="c2 m3"><label>Piezas (€ sin IVA)</label><input id="piezas" inputmode="decimal" class="calc"></div>
+    <div class="c6"><label>Reparación a cobrar (descripción corta)</label><input id="reparacion"></div>
+    <div class="c6 piezas" id="lpiezas"></div>
+    <div class="c2 m3"><label>Total piezas (sin IVA)</label><input id="t_piezas" readonly tabindex="-1"></div>
     <div class="c2 m3"><label>IVA %</label><input id="iva" inputmode="decimal" class="calc" value="21"></div>
     <div class="c3"><label>Coste total (con IVA)</label><input id="t_total" readonly tabindex="-1"></div>
     <div class="c3"><label>Forma de pago</label><input id="fpago" list="l_pago"></div>
@@ -139,16 +155,15 @@ details summary{font-weight:800;color:var(--oscuro);cursor:pointer}
 </section>
 
 <section>
-  <h2>Presupuesto</h2>
-  <div class="g" id="presu"></div>
-  <div class="g" style="margin-top:10px"><div class="c3"></div><div class="c3"><label>Total presupuesto (con IVA)</label><input id="t_presu" readonly tabindex="-1"></div></div>
+  <h2>Para presupuestar</h2>
+  <label>Qué hay que presupuestar (la oferta la hace la oficina)</label><textarea id="presupuestar"></textarea>
 </section>
 
 <section>
   <h2>Estado de la instalación</h2>
   <label class="op"><input type="radio" name="res" value="1"><span>La instalación del cliente ha sido reparada de forma satisfactoria y se halla en condiciones que permiten su adecuado funcionamiento.</span></label>
   <label class="op"><input type="radio" name="res" value="2"><span>La instalación del cliente NO ha sido reparada pero se halla en condiciones que permiten su adecuado funcionamiento.</span></label>
-  <label class="op"><input type="radio" name="res" value="3"><span>La instalación presenta defectos graves y/o muy graves y el cliente no acepta el presupuesto de reparación o remodelación propuesto por el técnico. Mientras la instalación permanezca en esta situación, el cliente no dispondrá del servicio y Tecnnia no se responsabiliza de los daños que se puedan derivar de dicha situación.</span></label>
+  <label class="op"><input type="radio" name="res" value="3"><span>La instalación presenta defectos graves y/o muy graves y el cliente no acepta el presupuesto de reparación o remodelación propuesto. Mientras la instalación permanezca en esta situación, el cliente no dispondrá del servicio y Tecnnia no se responsabiliza de los daños que se puedan derivar de dicha situación.</span></label>
 </section>
 
 <section>
@@ -163,9 +178,7 @@ details summary{font-weight:800;color:var(--oscuro);cursor:pointer}
   <label>Nombre del técnico</label><input id="tecnico">
   <div class="firmah"><label>Firma del técnico</label><button type="button" class="sec" onclick="firmas.tec.borrar()">Borrar</button></div>
   <canvas class="firma" id="fTec" width="900" height="300"></canvas>
-  <div class="firmah"><label>Firma de conformidad del cliente con el presupuesto</label><button type="button" class="sec" onclick="firmas.pre.borrar()">Borrar</button></div>
-  <canvas class="firma" id="fPre" width="900" height="300"></canvas>
-  <div class="firmah"><label>Firma del cliente / contacto</label><button type="button" class="sec" onclick="firmas.cli.borrar()">Borrar</button></div>
+  <div class="firmah"><label>Firma del cliente</label><button type="button" class="sec" onclick="firmas.cli.borrar()">Borrar</button></div>
   <canvas class="firma" id="fCli" width="900" height="300"></canvas>
 </section>
 
@@ -181,16 +194,28 @@ details summary{font-weight:800;color:var(--oscuro);cursor:pointer}
     <button type="button" class="sec" onclick="nuevo()">Parte nuevo</button>
   </div>
   <p class="nota" id="hechoNota"></p>
+  <div id="salido"><b>¿Ha salido el correo?</b>
+    <p class="nota">Míralo en «Enviados» de Gmail. Sin cobertura se queda en la «Bandeja de salida».</p>
+    <div class="fila" style="margin-top:8px"><button type="button" onclick="marcarEnviado(true)">Sí, ha salido</button><button type="button" class="sec" onclick="marcarEnviado(false)">No</button></div>
+  </div>
+  <p id="hechoEstado" style="font-weight:700;margin:10px 0 0"></p>
 </section>
 
 <section>
-  <details id="guardados"><summary>Partes guardados en esta tablet</summary><div id="lista"></div></details>
+  <details id="guardados"><summary>Partes guardados en esta tablet<span id="nGuardados"></span></summary>
+    <input id="buscarParte" type="search" placeholder="Buscar por cliente, número o fecha" style="margin-top:10px">
+    <p class="nota">Los enviados se borran solos a los 30 días. Los no enviados no se borran.</p>
+    <div id="lista"></div></details>
 </section>
 <section>
   <details><summary>Ajustes de la tablet</summary>
     <div class="g" style="margin-top:10px">
       <div class="c3"><label>Código de la tablet (va en el número del parte)</label><input id="prefijo" maxlength="4"></div>
       <div class="c3"><label>Correo de la oficina</label><input id="oficina" type="email"></div>
+      <div class="c6"><label>Calendario de esta tablet (sus avisos salen los primeros)</label><select id="a_cal"></select></div>
+      <div class="c2"><label>Mano de obra (€/hora sin IVA)</label><input id="a_hora" inputmode="decimal"></div>
+      <div class="c2"><label>Zona 1, hasta 40 km (€ sin IVA)</label><input id="a_z1" inputmode="decimal"></div>
+      <div class="c2"><label>Zona 2, más de 40 km (€ sin IVA)</label><input id="a_z2" inputmode="decimal"></div>
     </div>
     <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap">
       <button type="button" class="sec" onclick="document.getElementById('inLista').click()">Cargar lista de instalaciones</button>
@@ -198,7 +223,8 @@ details summary{font-weight:800;color:var(--oscuro);cursor:pointer}
       <input id="inLista" type="file" accept=".csv,.json,.txt,text/csv,text/plain,application/json" hidden>
     </div>
     <p class="nota" id="nInst"></p>
-    <p class="nota">Versión 2 · 19/12/2026</p>
+    <p class="nota" id="protegido"></p>
+    <p class="nota">Versión 3 · 30/12/2026</p>
   </details>
 </section>
 </main>
@@ -220,17 +246,17 @@ const TIPOS = { AT:'PARTE DE ASISTENCIA TÉCNICA', GA:'PARTE DE ASISTENCIA TÉCN
 const RES = {
  1:'La instalación del cliente ha sido reparada de forma satisfactoria y se halla en condiciones que permiten su adecuado funcionamiento.',
  2:'La instalación del cliente NO ha sido reparada pero se halla en condiciones que permiten su adecuado funcionamiento.',
- 3:'La instalación presenta defectos graves y/o muy graves y el cliente no acepta el presupuesto de reparación o remodelación propuesto por el técnico. Mientras la instalación permanezca en esta situación, el cliente no dispondrá del servicio y Tecnnia no se responsabiliza de los daños que se puedan derivar de dicha situación.'
+ 3:'La instalación presenta defectos graves y/o muy graves y el cliente no acepta el presupuesto de reparación o remodelación propuesto. Mientras la instalación permanezca en esta situación, el cliente no dispondrá del servicio y Tecnnia no se responsabiliza de los daños que se puedan derivar de dicha situación.'
 };
 const $ = id => document.getElementById(id);
 const LS = localStorage;
 
 /* ================= FORMULARIO ================= */
-const presu = $('presu');
-for (let i = 1; i <= 4; i++) presu.insertAdjacentHTML('beforeend',
-  `<div class="c4"><label>Ud ${i}</label><input id="p${i}d"></div><div class="c2"><label>€ (sin IVA)</label><input id="p${i}e" inputmode="decimal" class="calc"></div>`);
+const PIEZAS = [1, 2, 3, 4];
+$('lpiezas').innerHTML = '<label>Piezas</label><label>€ sin IVA</label>' + PIEZAS.map(i =>
+  `<input id="pz${i}d" placeholder="Pieza ${i}" aria-label="Pieza ${i}"><input id="pz${i}e" inputmode="decimal" class="calc" aria-label="Importe de la pieza ${i}">`).join('');
 
-const CAMPOS = ['cliente','dni','direccion','telefono','email','fecha','hinicio','hsalida','g_tipo','g_marca','g_potencia','g_resto','d_tipo','d_superficie','d_plantas','d_emisores','r_ta','r_actuadores','incidencia','operaciones','desplaz','preciohora','horas','piezas','iva','fpago','observ','p1d','p1e','p2d','p2e','p3d','p3e','p4d','p4e'];
+const CAMPOS = ['cliente','dni','direccion','telefono','email','fecha','hinicio','hsalida','g_tipo','g_marca','g_potencia','g_resto','d_tipo','d_superficie','d_plantas','d_emisores','r_ta','r_actuadores','incidencia','operaciones','desplaz','preciohora','horas','reparacion','iva','fpago','observ','presupuestar',...PIEZAS.flatMap(i => [`pz${i}d`, `pz${i}e`])];
 const num = v => parseFloat(String(v).replace(/\s/g,'').replace(',', '.')) || 0;
 const eur = n => n.toFixed(2).replace('.', ',') + ' €';
 const p2 = n => String(n).padStart(2, '0');
@@ -240,13 +266,13 @@ function ahora(id){ $(id).value = hora(); guardarBorrador(); }
 
 function calcular(){
   const mo = num($('preciohora').value) * num($('horas').value);
-  const base = num($('desplaz').value) + mo + num($('piezas').value);
+  const piezas = PIEZAS.reduce((s, i) => s + num($(`pz${i}e`).value), 0);
+  const base = num($('desplaz').value) + mo + piezas;
   const iva = 1 + num($('iva').value) / 100;
-  let pr = 0; for (let i = 1; i <= 4; i++) pr += num($(`p${i}e`).value);
   $('t_mo').value = mo ? eur(mo) : '';
   $('t_total').value = base ? eur(base * iva) : '';
-  $('t_presu').value = pr ? eur(pr * iva) : '';
-  return { mo, base, total: base * iva, presu: pr, presuTotal: pr * iva };
+  $('t_piezas').value = piezas ? eur(piezas) : '';
+  return { mo, piezas, base, total: base * iva };
 }
 function datos(){
   const d = {}; CAMPOS.forEach(c => d[c] = $(c).value.trim());
@@ -262,17 +288,48 @@ function cargarBorrador(){
   if (d.res) document.querySelector(`input[name=res][value="${d.res}"]`).checked = true;
   if (TIPOS[d.tipo]) document.querySelector(`input[name=tipo][value="${d.tipo}"]`).checked = true;
   $('tecnico').value = LS.getItem('tecnico') || '';
+  if (!LS.getItem('empezado') && !d.cliente && !d.incidencia) { $('fecha').value = hoy(); $('hinicio').value = ''; }
   if (!$('fecha').value) $('fecha').value = hoy();
-  if (!$('hinicio').value) { $('hinicio').value = hora(); ubicar('abrir'); }
   if (!$('iva').value) $('iva').value = '21';
+  if (d.preciohora == null) ponerPrecioHora();
   calcular();
 }
-$('f').addEventListener('input', () => { calcular(); guardarBorrador(); LS.setItem('tecnico', $('tecnico').value.trim()); });
+// La hora de inicio (y la fecha) se ponen al empezar a rellenar o al elegir un aviso; se pueden cambiar.
+function empezar(tocado){
+  if (LS.getItem('empezado')) return;
+  LS.setItem('empezado', '1');
+  if (tocado !== 'fecha') $('fecha').value = hoy();
+  if (tocado !== 'hinicio' && !$('hinicio').value) $('hinicio').value = hora();
+  ubicar('abrir');
+}
+$('f').addEventListener('input', e => { if (e.target.id !== 'buscar') empezar(e.target.id); calcular(); guardarBorrador(); LS.setItem('tecnico', $('tecnico').value.trim()); });
 $('f').addEventListener('change', guardarBorrador);
 $('prefijo').value = LS.getItem('prefijo') || 'T1';
 $('oficina').value = LS.getItem('oficina') || OFICINA_DEF;
 $('prefijo').addEventListener('input', e => LS.setItem('prefijo', e.target.value.trim().toUpperCase()));
 $('oficina').addEventListener('input', e => LS.setItem('oficina', e.target.value.trim()));
+
+/* ================= PRECIOS (se guardan en cada tablet, no van en la página) ================= */
+['a_hora','a_z1','a_z2'].forEach(id => {
+  $(id).value = LS.getItem(id) || '';
+  $(id).addEventListener('input', e => {
+    const antes = LS.getItem(id) || ''; LS.setItem(id, e.target.value.trim());
+    if (id === 'a_hora' && $('preciohora').value === antes) { ponerPrecioHora(); calcular(); guardarBorrador(); }
+  });
+});
+// El precio por hora sale puesto solo en asistencia de pago; en garantía, mantenimiento y puesta en marcha se quita.
+function ponerPrecioHora(){
+  const at = document.querySelector('input[name=tipo]:checked').value === 'AT';
+  $('preciohora').value = at ? (LS.getItem('a_hora') || '') : '';
+}
+document.querySelectorAll('input[name=tipo]').forEach(r => r.addEventListener('change', () => {
+  const v = $('preciohora').value; if (!v || v === LS.getItem('a_hora')) { ponerPrecioHora(); calcular(); guardarBorrador(); }
+}));
+function zona(n){
+  const v = LS.getItem('a_z' + n);
+  if (!v) { alert('Falta el importe de la zona ' + n + ' en «Ajustes de la tablet».'); return; }
+  $('desplaz').value = v; calcular(); guardarBorrador();
+}
 
 /* ================= INSTALACIONES CONOCIDAS (lista en la tablet) ================= */
 // Se llena de dos formas: cargando un archivo (CSV de Excel o JSON) y sola, con cada parte que se genera.
@@ -294,9 +351,10 @@ function apuntarInst(n){
   if (i >= 0) { for (const c in n) if (n[c]) inst[i][c] = n[c]; } else inst.push(n);
   return true;
 }
+function botonInst(i){ return `<button type="button" class="sec" onclick="usarInst(${i})"><b>${esc(inst[i].nombre || inst[i].cliente)}</b>${inst[i].nombre && inst[i].cliente ? ' · ' + esc(inst[i].cliente) : ''}<br>${esc(inst[i].direccion)}</button>`; }
 function usarInst(i){
   CAMPOS_INST.forEach(c => $(c).value = inst[i][c] || '');
-  $('buscar').value = ''; $('resultados').innerHTML = ''; guardarBorrador();
+  $('buscar').value = ''; $('resultados').innerHTML = ''; empezar(); guardarBorrador();
 }
 $('buscar').addEventListener('input', e => {
   const q = norm(e.target.value).split(' ').filter(Boolean), r = $('resultados');
@@ -307,7 +365,7 @@ $('buscar').addEventListener('input', e => {
     if (q.every(p => t.includes(p))) m.push(i);
   }
   r.innerHTML = m.length
-    ? m.map(i => `<button type="button" class="sec" onclick="usarInst(${i})"><b>${esc(inst[i].nombre || inst[i].cliente)}</b>${inst[i].nombre && inst[i].cliente ? ' · ' + esc(inst[i].cliente) : ''}<br>${esc(inst[i].direccion)}</button>`).join('')
+    ? m.map(botonInst).join('')
     : '<p class="nota">No está en la lista: rellena los datos a mano y quedará guardada para la próxima vez.</p>';
 });
 function leerCsv(t){
@@ -337,6 +395,121 @@ $('inLista').addEventListener('change', async e => {
 });
 guardarInst();
 
+/* ================= AVISOS DE HOY (Google Calendar, solo lectura) ================= */
+// El técnico da permiso con la cuenta de Google de la tablet. Los avisos van de Google a la tablet: no pasan por esta página pública.
+const GOOGLE_ID = '925110734015-gm5tevmrtd7tj6kmaln8db01dj5qbpro.apps.googleusercontent.com';
+const PERMISO = 'https://www.googleapis.com/auth/calendar.readonly';
+let ficha = null, fichaHasta = 0, avisos = [];
+// Los avisos del día se quedan guardados en la tablet (también sin cobertura) y se borran al cambiar de día.
+function guardarAvisos(){ LS.setItem('avisos', JSON.stringify({ dia: hoy(), lista: avisos })); }
+function recuperarAvisos(){
+  let g = null; try { g = JSON.parse(LS.getItem('avisos') || 'null'); } catch(e){}
+  if (g && g.dia === hoy()) { avisos = g.lista.map(a => ({ ...a, hora: a.hora ? new Date(a.hora) : null })); pintarAvisos(0); return; }
+  LS.removeItem('avisos'); avisos = []; $('avisos').innerHTML = ''; $('nAvisos').textContent = ''; $('avBox').open = false;
+}
+const claveAviso = a => a.cal + '|' + a.titulo + '|' + (a.hora ? a.hora.getTime() : '');
+$('avBox').addEventListener('toggle', () => { if ($('avBox').open && !LS.getItem('avisos')) verAvisos(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) recuperarAvisos(); });
+function msgAvisos(t){ $('avMsg').innerHTML = t ? `<p class="nota">${esc(t)}</p>` : ''; }
+function cargarGoogle(){
+  if (window.google && google.accounts) return Promise.resolve();
+  return new Promise((ok, mal) => { const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.onload = ok; s.onerror = () => { s.remove(); mal(new Error('red')); }; document.head.appendChild(s); });
+}
+if (navigator.onLine) cargarGoogle().catch(() => {});   // cargado de antes, para que la ventana del permiso se abra al tocar el botón
+function pedirPermiso(){
+  if (ficha && Date.now() < fichaHasta) return Promise.resolve(ficha);
+  return new Promise((ok, mal) => google.accounts.oauth2.initTokenClient({
+    client_id: GOOGLE_ID, scope: PERMISO, prompt: '',
+    callback: t => { if (!t.access_token) return mal(new Error('permiso')); ficha = t.access_token; fichaHasta = Date.now() + (t.expires_in - 60) * 1000; ok(ficha); },
+    error_callback: () => mal(new Error('permiso'))
+  }).requestAccessToken());
+}
+async function leerGoogle(ruta){
+  const r = await fetch('https://www.googleapis.com/calendar/v3/' + ruta, { headers: { Authorization: 'Bearer ' + ficha }, cache: 'no-store' });
+  if (r.status === 401) { ficha = null; throw new Error('permiso'); }
+  if (!r.ok) throw new Error('google ' + r.status);
+  return r.json();
+}
+async function verAvisos(){
+  if (!navigator.onLine) return msgAvisos('Sin cobertura no se pueden ver los avisos. Rellena el parte a mano.');
+  msgAvisos('Buscando los avisos…');
+  const usados = new Set(avisos.filter(a => a.usado).map(claveAviso));
+  try {
+    await cargarGoogle(); await pedirPermiso();
+    const cals = ((await leerGoogle('users/me/calendarList?maxResults=250')).items || [])
+      .filter(c => !/#(holiday|contacts|weeknum)@|addressbook/.test(c.id)).map(c => ({ id: c.id, nombre: c.summaryOverride || c.summary }));
+    LS.setItem('calendarios', JSON.stringify(cals.map(c => c.nombre))); pintarCalendarios();
+    const a = new Date(); a.setHours(0, 0, 0, 0); const b = new Date(a); b.setDate(b.getDate() + 1);
+    const q = `?singleEvents=true&orderBy=startTime&maxResults=100&timeMin=${encodeURIComponent(a.toISOString())}&timeMax=${encodeURIComponent(b.toISOString())}`;
+    let fallos = 0;
+    const listas = await Promise.all(cals.map(c => leerGoogle('calendars/' + encodeURIComponent(c.id) + '/events' + q).then(r => (r.items || []).map(e => ({
+      cal: c.nombre, titulo: (e.summary || '(sin título)').trim(), texto: e.description || '', hora: e.start && e.start.dateTime ? new Date(e.start.dateTime) : null, tipo: e.eventType }))).catch(e => { if (e.message === 'permiso') throw e; fallos++; return []; })));
+    const mio = LS.getItem('a_cal') || '';
+    avisos = listas.flat().filter(e => e.tipo !== 'birthday' && !/^(comida|fiesta|festivo|no se trabaja|vacaciones)\b/.test(norm(e.titulo)))
+      .sort((x, y) => (y.cal === mio) - (x.cal === mio) || (x.hora || 0) - (y.hora || 0));
+    avisos.forEach(a => a.usado = usados.has(claveAviso(a)));
+    msgAvisos(''); guardarAvisos(); pintarAvisos(fallos);
+  } catch(e) {
+    msgAvisos(e.message === 'permiso' ? 'No se ha dado el permiso de Google. Toca «Actualizar avisos» y elige la cuenta del servicio técnico.' : 'No se han podido leer los avisos (' + e.message + '). Rellena el parte a mano.');
+  }
+}
+function pintarAvisos(fallos){
+  const hm = h => h ? `${p2(h.getHours())}:${p2(h.getMinutes())}` : 'Todo el día';
+  $('nAvisos').textContent = ` (${avisos.length})`;
+  $('avisos').innerHTML = (avisos.length ? avisos.map((a, i) => `<button type="button" class="sec" onclick="usarAviso(${i})"><b>${hm(a.hora)}</b> · ${esc(quitarCitado(a.titulo))}<br><small>${esc(a.cal)}${a.usado ? ' · <span style="color:var(--verde);font-weight:700">Parte empezado</span>' : ''}</small></button>`).join('') : '<p class="nota">Hoy no hay avisos en el calendario.</p>')
+    + (fallos ? '<p class="nota">Algún calendario no se ha podido leer.</p>' : '');
+}
+function pintarCalendarios(){
+  let cs = []; try { cs = JSON.parse(LS.getItem('calendarios') || '[]'); } catch(e){}
+  const mio = LS.getItem('a_cal') || ''; if (mio && !cs.includes(mio)) cs.unshift(mio);
+  $('a_cal').innerHTML = `<option value="">${cs.length ? 'Sin elegir' : 'Toca antes «Avisos de hoy» para ver la lista'}</option>` + cs.map(c => `<option${c === mio ? ' selected' : ''}>${esc(c)}</option>`).join('');
+}
+$('a_cal').addEventListener('change', e => LS.setItem('a_cal', e.target.value)); pintarCalendarios();
+function quitarCitado(t){ return t.replace(/[\s.\-–]*citad[oa]s?[\s.]*$/i, '').trim(); }
+
+// La descripción suele ser el correo del cliente pegado: se quitan saludos, despedidas, cabeceras y avisos legales. El resto queda como está.
+function limpiarCorreo(h){
+  let t = String(h || '').replace(/<br\s*\/?>|<\/(p|div|li|tr)>/gi, '\n');
+  t = (new DOMParser().parseFromString(t.replace(/\n/g, '&#10;'), 'text/html').body.textContent || '').replace(/\u00a0/g, ' ');
+  const fuera = /^((muy )?buen[oa]s( (dias|tardes|noches))?|hola( (a todos|buen[oa]s|buenos dias|buenas tardes|buenas noches))?|(estimad|querid)[oa]s?( .{0,30})?|(muchas |mil )?gracias( (de antemano|por todo|y un saludo|un saludo|y saludos))?|(un |saludos? )?(cordial(es)? )?saludos?( cordial(es)?)?|atentamente|enviado desde (mi|outlook|gmail).*|(de|para|cc|enviado( el)?|fecha|from|to|sent): .*)$/;
+  const legal = /(confidencial|proteccion de datos|destinatario).*(mensaje|correo|email)|(mensaje|correo|email).*(confidencial|proteccion de datos|destinatario)/;
+  return t.split('\n').map(l => l.trim().replace(/^(asunto|subject):\s*/i, '')).filter(l => { const n = norm(l).replace(/[.,;!¡]+/g, ' ').replace(/\s+/g, ' ').replace(/[ :]+$/, '').trim(); return !l || !(fuera.test(n) || (l.length > 60 && legal.test(n))); })
+    .join('\n').replace(/\n{2,}/g, '\n').trim();
+}
+
+// Busca la dirección del aviso en la lista de la tablet, por calle y número.
+const VACIAS = new Set('calle c cl av avd avda avenida avenide paseo po pza plaza pl travesia tr trav camino cmno ctra carretera ronda urbanizacion urb de del la las los el en y con vuelta'.split(' '));
+function partirDir(t){
+  const w = norm(quitarCitado(String(t || ''))).replace(/[ºª]/g, ' ').replace(/(\d)([a-z])/g, '$1 $2').replace(/[^a-z0-9ñ]+/g, ' ').trim().split(' ');
+  const i = w.findIndex((x, k) => k > 0 && /^\d{1,4}$/.test(x)); if (i < 0) return null;
+  const calle = w.slice(0, i).filter(x => !VACIAS.has(x)); if (!calle.length) return null;
+  const igual = { bjo: 'bajo', izda: 'izq', izquierda: 'izq', derecha: 'dcha' };
+  const casa = w.slice(i + 1).map(x => igual[x] || x).filter(x => /^\d{1,3}$|^[a-z]$|^(bajo|izq|dcha|atico|bis)$/.test(x) && x !== 'y').sort().join(' ');
+  return { calle, num: +w[i], casa };
+}
+function buscarDir(titulo){
+  const a = partirDir(titulo); if (!a) return { seguras: [], dudosas: [] };
+  const dentro = (x, y) => x.every(p => y.includes(p)), seguras = [], dudosas = [];
+  inst.forEach((o, i) => {
+    const b = [o.direccion, o.nombre].map(partirDir).find(b => b && b.num === a.num && (dentro(a.calle, b.calle) || dentro(b.calle, a.calle)));
+    if (b) (b.calle.length === a.calle.length && b.casa === a.casa ? seguras : dudosas).push(i);
+  });
+  return { seguras, dudosas };
+}
+function usarAviso(k){
+  const a = avisos[k], escrito = ['cliente', 'direccion', 'incidencia', 'operaciones'].some(c => $(c).value.trim()) || fotos.length || firmas.tec.hay || firmas.cli.hay;
+  if ((escrito || LS.getItem('numeroActual')) && !confirm('Se empieza un parte nuevo con este aviso y se borra lo que hay escrito. ¿Seguir?')) return;
+  nuevo();
+  $('incidencia').value = limpiarCorreo(a.texto); empezar();
+  const t = quitarCitado(a.titulo), { seguras, dudosas } = buscarDir(t);
+  a.usado = true; guardarAvisos(); pintarAvisos(0); msgAvisos(''); $('avBox').open = false;
+  if (seguras.length === 1) { usarInst(seguras[0]); return; }
+  const m = seguras.concat(dudosas);
+  $('resultados').innerHTML = m.length ? '<p class="nota"><b>¿Es alguna de estas?</b> Si no, rellena los datos a mano.</p>' + m.slice(0, 8).map(botonInst).join('')
+    : `<p class="nota">${inst.length ? 'No está en la lista de mantenimiento' : 'Falta cargar la lista de instalaciones (Ajustes de la tablet)'}: rellena los datos del cliente a mano.</p>`;
+  guardarBorrador();
+}
+
 /* ================= UBICACIÓN (apagada) ================= */
 let ubi = {};
 try { ubi = JSON.parse(LS.getItem('ubi') || '{}'); } catch(e){}
@@ -360,7 +533,7 @@ function Firma(id){
   this.jpeg = () => this.hay ? aJpeg(c, 900, .8) : null;
   limpia();
 }
-const firmas = { tec: new Firma('fTec'), pre: new Firma('fPre'), cli: new Firma('fCli') };
+const firmas = { tec: new Firma('fTec'), cli: new Firma('fCli') };
 
 /* ================= FOTOS ================= */
 let fotos = [];
@@ -504,24 +677,24 @@ function construirPdf(d, t){
   parrafo('OPERACIONES REALIZADAS EN LA REPARACIÓN Y/O REVISIÓN', d.operaciones);
 
   sec('SERVICIO DE REPARACIÓN');
-  const mo = (d.preciohora || d.horas) ? `${eur(num(d.preciohora))}/h x ${String(num(d.horas)).replace('.', ',')} h = ${eur(t.mo)}` : '';
-  fila([['DESPLAZAMIENTO (SIN IVA)', d.desplaz ? eur(num(d.desplaz)) : '', .25], ['MANO DE OBRA (SIN IVA)', mo, .45], ['PIEZAS (SIN IVA)', d.piezas ? eur(num(d.piezas)) : '', .3]]);
+  const mo = d.horas ? `${eur(num(d.preciohora))}/h x ${String(num(d.horas)).replace('.', ',')} h = ${eur(t.mo)}` : '';
+  fila([['DESPLAZAMIENTO (SIN IVA)', d.desplaz ? eur(num(d.desplaz)) : '', .25], ['MANO DE OBRA (SIN IVA)', mo, .45], ['PIEZAS (SIN IVA)', t.piezas ? eur(t.piezas) : '', .3]]);
+  if (d.reparacion) parrafo('REPARACIÓN A COBRAR', d.reparacion);
+  const lineas = PIEZAS.filter(i => d[`pz${i}d`] || d[`pz${i}e`]);
+  if (lineas.length) {
+    cabe(30); P.texto(M, y, 'DETALLE DE PIEZAS (SIN IVA)', 7, true, GRIS); y += 12;
+    for (const i of lineas) {
+      const ls = partir(d[`pz${i}d`] || 'Pieza', 9.5, A - 110); cabe(ls.length * 11.5 + 2);
+      const imp = d[`pz${i}e`] ? eur(num(d[`pz${i}e`])) : '-';
+      P.texto(M + A - ancho(imp, 9.5), y, imp, 9.5);
+      ls.forEach((s, j) => P.texto(M, y + j * 11.5, s, 9.5)); y += ls.length * 11.5 + 2;
+    }
+    y += 5;
+  }
   fila([[`COSTE TOTAL (CON IVA ${String(num(d.iva)).replace('.', ',')} %)`, t.base ? eur(t.total) : '', .7], ['FORMA DE PAGO', d.fpago, .3]]);
   parrafo('OBSERVACIONES / RECOMENDACIONES', d.observ);
 
-  const lineas = [1, 2, 3, 4].filter(i => d[`p${i}d`] || d[`p${i}e`]);
-  if (lineas.length) {
-    sec('PRESUPUESTO');
-    for (const i of lineas) {
-      const ls = partir(d[`p${i}d`] || '-', 9.5, A - 110); cabe(ls.length * 11.5 + 6);
-      const imp = d[`p${i}e`] ? eur(num(d[`p${i}e`])) + ' (sin IVA)' : '';
-      P.texto(M + A - ancho(imp, 9.5), y, imp, 9.5);
-      ls.forEach((s, j) => P.texto(M, y + j * 11.5, s, 9.5)); y += ls.length * 11.5 + 5;
-    }
-    cabe(18); P.linea(M, y - 6, M + A, y - 6, BORDE);
-    const tot = 'COSTE TOTAL: ' + eur(t.presuTotal) + ' (con IVA)';
-    P.texto(M + A - ancho(tot, 10, true), y + 6, tot, 10, true); y += 18;
-  }
+  if (d.presupuestar) { sec('PARA PRESUPUESTAR'); parrafo('A OFERTAR POR LA OFICINA', d.presupuestar); }
 
   cabe(34 + [1, 2, 3].reduce((s, k) => s + partir(RES[k], 8.5, A - 18).length * 10.5 + 5, 0));   // el bloque entero, sin partirse entre páginas
   sec('ESTADO DE LA INSTALACIÓN');
@@ -545,7 +718,7 @@ function construirPdf(d, t){
   }
 
   cabe(125); y += 8;
-  const fw = 165, gap = 14, cajas = [[d.firmas.tec, 'Técnico: ' + (d.tecnico || '')], [d.firmas.pre, 'Conformidad del cliente con el presupuesto'], [d.firmas.cli, 'Cliente / contacto']];
+  const fw = 220, gap = 24, cajas = [[d.firmas.tec, 'Técnico: ' + (d.tecnico || '')], [d.firmas.cli, 'Cliente']];
   cajas.forEach(([im, pie], i) => {
     const x = M + i * (fw + gap);
     P.caja(x, y, fw, 72, null, BORDE);
@@ -570,11 +743,25 @@ function construirPdf(d, t){
 function bd(){ return new Promise((ok, mal) => { const r = indexedDB.open('partes-sat', 1); r.onupgradeneeded = () => r.result.createObjectStore('partes', { keyPath: 'numero' }); r.onsuccess = () => ok(r.result); r.onerror = () => mal(r.error); }); }
 async function bdGuardar(p){ const d = await bd(); return new Promise((ok, mal) => { const t = d.transaction('partes', 'readwrite'); t.objectStore('partes').put(p); t.oncomplete = ok; t.onerror = () => mal(t.error); }); }
 async function bdTodos(){ const d = await bd(); return new Promise((ok, mal) => { const r = d.transaction('partes').objectStore('partes').getAll(); r.onsuccess = () => ok(r.result); r.onerror = () => mal(r.error); }); }
+async function bdBorrar(n){ const d = await bd(); return new Promise((ok, mal) => { const t = d.transaction('partes', 'readwrite'); t.objectStore('partes').delete(n); t.oncomplete = ok; t.onerror = () => mal(t.error); }); }
+const DIAS_GUARDADO = 30;
+async function borrarAntiguos(){
+  try {
+    const limite = Date.now() - DIAS_GUARDADO * 864e5;
+    for (const p of await bdTodos()) if (p.enviado && p.enviado < limite && !(actual && actual.numero === p.numero)) await bdBorrar(p.numero);
+  } catch(e) {}
+  pintarLista();
+}
+$('buscarParte').addEventListener('input', () => pintarLista());
 async function pintarLista(){
   let ps = []; try { ps = await bdTodos(); } catch(e){}
   ps.sort((a, b) => b.creado - a.creado);
+  const total = ps.length, sin = ps.filter(p => !p.enviado).length, q = norm($('buscarParte').value).split(' ').filter(Boolean);
+  $('nGuardados').textContent = total ? ` (${total}${sin ? ', ' + sin + ' sin enviar' : ''})` : '';
+  if (q.length) ps = ps.filter(p => { const t = norm([p.numero, p.fecha, p.cliente, p.direccion].join(' ')); return q.every(x => t.includes(x)); });
   window._lista = ps;
-  $('lista').innerHTML = ps.length ? ps.map((p, i) => `<div><span><b>${p.numero}</b> · ${p.fecha} · ${p.cliente.replace(/</g, '&lt;')}</span><button type="button" class="sec" onclick="abrirGuardado(${i})">Abrir</button></div>`).join('') : '<p class="nota">Todavía no hay ninguno.</p>';
+  if (total && !ps.length) { $('lista').innerHTML = '<p class="nota">No hay ninguno con eso.</p>'; return; }
+  $('lista').innerHTML = ps.length ? ps.map((p, i) => `<div><span><b>${p.numero}</b> · ${p.fecha} · ${esc(p.cliente)}<br><small class="${p.enviado ? 'ok' : 'mal'}">${p.enviado ? 'Enviado' : 'SIN ENVIAR'}</small></span><button type="button" class="sec" onclick="abrirGuardado(${i})">Abrir</button></div>`).join('') : '<p class="nota">Todavía no hay ninguno.</p>';
 }
 function abrirGuardado(i){ actual = window._lista[i]; mostrarHecho(); $('hecho').scrollIntoView({ behavior: 'smooth' }); }
 
@@ -593,22 +780,35 @@ async function generar(){
   if (!d.tecnico) { alert('Falta el nombre del técnico.'); $('tecnico').focus(); return; }
   if (!firmas.cli.hay && !confirm('El cliente no ha firmado. ¿Generar el parte de todas formas?')) return;
   if (!d.hsalida) { d.hsalida = hora(); $('hsalida').value = d.hsalida; }
+  if (!d.hinicio) { empezar(); d.hinicio = $('hinicio').value; }
   ubicar('cerrar');
   d.numero = siguienteNumero();
   d.fotos = fotos; d.ubi = ubi;
-  d.firmas = { tec: firmas.tec.jpeg(), pre: firmas.pre.jpeg(), cli: firmas.cli.jpeg() };
+  d.firmas = { tec: firmas.tec.jpeg(), cli: firmas.cli.jpeg() };
   [...fotos, logoJpg].forEach(f => { if (f) delete f.id; });
   let blob;
   try { blob = construirPdf(d, calcular()); } catch(e) { alert('No se ha podido generar el PDF: ' + e.message); return; }
   const limpio = d.cliente.replace(/[\\/:*?"<>|]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
-  actual = { numero: d.numero, nombre: `Parte SAT ${d.numero} - ${d.fecha} - ${limpio}.pdf`, fecha: d.fecha.split('-').reverse().join('/'), cliente: d.cliente, email: d.email, blob, creado: Date.now() };
+  actual = { numero: d.numero, nombre: `Parte SAT ${d.numero} - ${d.fecha} - ${limpio}.pdf`, fecha: d.fecha.split('-').reverse().join('/'), cliente: d.cliente, direccion: d.direccion, email: d.email, blob, creado: Date.now() };
   try { await bdGuardar(actual); } catch(e) { alert('Aviso: no se ha podido guardar la copia en la tablet. Envía el parte ahora.'); }
   guardarBorrador(); $('numCab').textContent = d.numero;
   const ni = {}; CAMPOS_INST.forEach(c => ni[c] = d[c]); apuntarInst(ni); guardarInst();   // la tablet aprende la instalación
   mostrarHecho(); pintarLista();
   $('hecho').scrollIntoView({ behavior: 'smooth' });
 }
+async function marcarEnviado(si){
+  if (!actual) return;
+  actual.compartido = si; actual.enviado = si ? Date.now() : null;
+  try { await bdGuardar(actual); } catch(e) {}
+  estadoEnvio(); pintarLista();
+}
+function estadoEnvio(){
+  $('salido').style.display = actual.compartido && !actual.enviado ? 'block' : 'none';
+  $('hechoEstado').textContent = actual.enviado ? 'Enviado' : 'Sin enviar';
+  $('hechoEstado').style.color = actual.enviado ? 'var(--verde)' : 'var(--rojo)';
+}
 function mostrarHecho(){
+  estadoEnvio();
   $('hecho').style.display = 'block';
   $('hechoTit').textContent = 'Parte ' + actual.numero + ' generado';
   $('hechoTxt').textContent = actual.cliente + ' · ' + actual.fecha;
@@ -619,6 +819,7 @@ function verPdf(){ window.open(URL.createObjectURL(actual.blob), '_blank'); }
 function descargar(){ const a = document.createElement('a'); a.href = URL.createObjectURL(actual.blob); a.download = actual.nombre; document.body.appendChild(a); a.click(); a.remove(); }
 async function enviar(conCliente){
   if (!actual) return;
+  if (!actual.enviado) { actual.compartido = true; bdGuardar(actual).catch(() => {}); estadoEnvio(); }
   const oficina = LS.getItem('oficina') || OFICINA_DEF;
   const para = conCliente && actual.email ? [oficina, actual.email] : [oficina];
   const asunto = `Parte SAT ${actual.numero} - ${actual.cliente}`;
@@ -628,7 +829,7 @@ async function enviar(conCliente){
     try {
       const fd = new FormData(); fd.append('pdf', archivo); fd.append('para', para.join(',')); fd.append('asunto', asunto); fd.append('numero', actual.numero);
       const r = await fetch(ENVIO_URL, { method: 'POST', body: fd });
-      if (r.ok) { alert('Enviado a: ' + para.join(' y ')); return; }
+      if (r.ok) { await marcarEnviado(true); alert('Enviado a: ' + para.join(' y ')); return; }
     } catch(e) {}
   }
   try { await navigator.clipboard.writeText(para.join(', ')); } catch(e) {}
@@ -640,14 +841,23 @@ async function enviar(conCliente){
   }
 }
 function nuevo(){
-  LS.removeItem('borrador'); LS.removeItem('numeroActual'); LS.removeItem('ubi'); ubi = {};
+  LS.removeItem('borrador'); LS.removeItem('numeroActual'); LS.removeItem('ubi'); LS.removeItem('empezado'); ubi = {};
   $('f').reset(); $('resultados').innerHTML = ''; fotos = []; pintarFotos(); Object.values(firmas).forEach(f => f.borrar());
   actual = null; $('hecho').style.display = 'none'; $('numCab').textContent = '';
   cargarBorrador(); guardarBorrador(); window.scrollTo(0, 0);
 }
 
+/* ================= PROTEGER LO GUARDADO ================= */
+// Pide a la tablet que no borre por su cuenta los partes ni la lista si se queda sin espacio.
+async function proteger(){
+  let ok = false;
+  try { ok = await navigator.storage.persisted() || await navigator.storage.persist(); } catch(e) {}
+  $('protegido').textContent = ok ? 'Partes guardados protegidos: sí' : 'Partes guardados protegidos: no (la tablet no lo ha concedido todavía)';
+}
+proteger();
+
 /* ================= ARRANQUE ================= */
-cargarBorrador(); pintarLista();
+cargarBorrador(); borrarAntiguos(); recuperarAvisos();
 $('numCab').textContent = LS.getItem('numeroActual') || '';
 cargarImg(document.getElementById('logo').src).then(i => { logoJpg = aJpeg(i, 800, .9); }).catch(() => {});
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});

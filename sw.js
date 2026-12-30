@@ -1,6 +1,6 @@
 // Partes SAT Tecnnia: guarda la app en la tablet para que funcione sin cobertura.
 // Al cambiar la app, subir el número de versión para que las tablets cojan la nueva.
-const VERSION = 'partes-sat-v2';
+const VERSION = 'partes-sat-v3';
 const ARCHIVOS = ['./', './index.html', './manifest.json', './logo-tecnnia.png', './icono-192.png', './icono-512.png'];
 
 self.addEventListener('install', e => {
@@ -16,7 +16,7 @@ self.addEventListener('activate', e => {
 
 // Primero la red (para coger cambios); si no hay cobertura, la copia guardada.
 self.addEventListener('fetch', e => {
-  if (e.request.method !== 'GET') return;
+  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== self.location.origin) return;   // lo de Google (avisos) no se guarda
   e.respondWith(
     fetch(e.request).then(r => {
       const copia = r.clone();
