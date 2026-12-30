@@ -194,6 +194,7 @@ details summary{font-weight:800;color:var(--oscuro);cursor:pointer}
     <button type="button" class="sec" onclick="nuevo()">Parte nuevo</button>
   </div>
   <p class="nota" id="hechoNota"></p>
+  <p class="nota" id="hechoPara"></p>
   <div id="salido"><b>¿Ha salido el correo?</b>
     <p class="nota">Míralo en «Enviados» de Gmail. Sin cobertura se queda en la «Bandeja de salida».</p>
     <div class="fila" style="margin-top:8px"><button type="button" onclick="marcarEnviado(true)">Sí, ha salido</button><button type="button" class="sec" onclick="marcarEnviado(false)">No</button></div>
@@ -224,7 +225,7 @@ details summary{font-weight:800;color:var(--oscuro);cursor:pointer}
     </div>
     <p class="nota" id="nInst"></p>
     <p class="nota" id="protegido"></p>
-    <p class="nota">Versión 3 · 30/12/2026</p>
+    <p class="nota">Versión 4 · 30/12/2026</p>
   </details>
 </section>
 </main>
@@ -242,6 +243,8 @@ const ENVIO_URL = '';      // si algún día se monta el envío automático (ser
 const UBICACION = false;   // guardar ubicación al abrir y cerrar el parte: apagado hasta avisar por escrito a los técnicos
 const PIE1 = 'PARA INFORMAR DE CUALQUIER INCIDENCIA EN SU INSTALACIÓN PUEDE CONTACTAR CON NOSOTROS EN EL TELÉFONO 917108529 O EN SERVICIOTECNICO@TECNNIA.ES';
 const PIE2 = 'TECNNIA SUELO RADIANTE, SL - C/ Juan de la Cierva, 148 - 28939 Arroyomolinos (Madrid) - Tel.: 917108529';
+const AVISO_LEGAL = 'RESPETEMOS EL MEDIO AMBIENTE: Antes de imprimir este e-mail, piense si es necesario hacerlo. El medio ambiente es cosa de todos. La información contenida en este mensaje y sus archivos adjuntos es confidencial y para uso exclusivo del destinatario. Si ha recibido este mensaje por error, le rogamos nos lo comunique de forma inmediata por esta misma via y proceda a su eliminación, así como a la de cualquier documento adjunto al mismo. Asimismo, si no es el destinatario de este mensaje, se le informa de que su copia, distribución y utilización, así como la de cualquier documento adjunto, sea cual sea su finalidad, están prohibidas. No hay renuncia a la confidencialidad o secreto profesional por cualquier transmisión defectuosa o errónea.';
+const NOMBRE_PARTE = { AT:'parte de asistencia técnica', GA:'parte de asistencia técnica en garantía', MA:'parte de mantenimiento', PM:'parte de puesta en marcha' };
 const TIPOS = { AT:'PARTE DE ASISTENCIA TÉCNICA', GA:'PARTE DE ASISTENCIA TÉCNICA EN GARANTÍA', MA:'PARTE DE MANTENIMIENTO', PM:'PARTE DE PUESTA EN MARCHA' };
 const RES = {
  1:'La instalación del cliente ha sido reparada de forma satisfactoria y se halla en condiciones que permiten su adecuado funcionamiento.',
@@ -789,7 +792,7 @@ async function generar(){
   let blob;
   try { blob = construirPdf(d, calcular()); } catch(e) { alert('No se ha podido generar el PDF: ' + e.message); return; }
   const limpio = d.cliente.replace(/[\\/:*?"<>|]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
-  actual = { numero: d.numero, nombre: `Parte SAT ${d.numero} - ${d.fecha} - ${limpio}.pdf`, fecha: d.fecha.split('-').reverse().join('/'), cliente: d.cliente, direccion: d.direccion, email: d.email, blob, creado: Date.now() };
+  actual = { numero: d.numero, nombre: `Parte SAT ${d.numero} - ${d.fecha} - ${limpio}.pdf`, fecha: d.fecha.split('-').reverse().join('/'), cliente: d.cliente, direccion: d.direccion, email: d.email, tipo: d.tipo, blob, creado: Date.now() };
   try { await bdGuardar(actual); } catch(e) { alert('Aviso: no se ha podido guardar la copia en la tablet. Envía el parte ahora.'); }
   guardarBorrador(); $('numCab').textContent = d.numero;
   const ni = {}; CAMPOS_INST.forEach(c => ni[c] = d[c]); apuntarInst(ni); guardarInst();   // la tablet aprende la instalación
@@ -813,17 +816,26 @@ function mostrarHecho(){
   $('hechoTit').textContent = 'Parte ' + actual.numero + ' generado';
   $('hechoTxt').textContent = actual.cliente + ' · ' + actual.fecha;
   $('bCli').disabled = !actual.email;
+  $('hechoPara').textContent = 'Al enviar, las direcciones quedan copiadas: pégalas en «Para». Oficina: ' + (LS.getItem('oficina') || OFICINA_DEF);
   $('hechoNota').textContent = actual.email ? 'Correo del cliente: ' + actual.email : 'Sin correo del cliente: solo se puede enviar a la oficina.';
 }
 function verPdf(){ window.open(URL.createObjectURL(actual.blob), '_blank'); }
 function descargar(){ const a = document.createElement('a'); a.href = URL.createObjectURL(actual.blob); a.download = actual.nombre; document.body.appendChild(a); a.click(); a.remove(); }
+// A la oficina, una línea; al cliente, con saludo, firma y aviso legal.
+function textoCorreo(p, conCliente){
+  const parte = NOMBRE_PARTE[p.tipo] || NOMBRE_PARTE.AT;
+  if (!conCliente) return `${parte[0].toUpperCase()}${parte.slice(1)} ${p.numero} del ${p.fecha}.`;
+  return ['Buenos días:', '', `Le adjuntamos el ${parte} ${p.numero}, del ${p.fecha}.`, '',
+    'Para cualquier duda, puede contactar por correo en serviciotecnico@tecnnia.es.', '', 'Un saludo.', '',
+    'Servicio técnico', 'TECNNIA SUELO RADIANTE, S.L.', 'C/ Juan de la Cierva, 148 - 28939 Arroyomolinos (Madrid)', 'www.tecnnia.es', '', AVISO_LEGAL].join('\n');
+}
 async function enviar(conCliente){
   if (!actual) return;
   if (!actual.enviado) { actual.compartido = true; bdGuardar(actual).catch(() => {}); estadoEnvio(); }
   const oficina = LS.getItem('oficina') || OFICINA_DEF;
   const para = conCliente && actual.email ? [oficina, actual.email] : [oficina];
   const asunto = `Parte SAT ${actual.numero} - ${actual.cliente}`;
-  const cuerpo = `Parte de asistencia técnica ${actual.numero} del ${actual.fecha}.`;
+  const cuerpo = textoCorreo(actual, conCliente);
   const archivo = new File([actual.blob], actual.nombre, { type: 'application/pdf' });
   if (ENVIO_URL && navigator.onLine) {
     try {
@@ -834,10 +846,10 @@ async function enviar(conCliente){
   }
   try { await navigator.clipboard.writeText(para.join(', ')); } catch(e) {}
   if (navigator.canShare && navigator.canShare({ files: [archivo] })) {
-    try { await navigator.share({ files: [archivo], title: asunto, text: cuerpo + '\nPara: ' + para.join(', ') }); } catch(e) {}
+    try { await navigator.share({ files: [archivo], title: asunto, text: cuerpo }); } catch(e) {}
   } else {
     descargar();
-    location.href = `mailto:${para.join(',')}?subject=${encodeURIComponent(asunto)}&body=${encodeURIComponent(cuerpo + '\n\n(Adjuntar el PDF descargado: ' + actual.nombre + ')')}`;
+    location.href = `mailto:${para.join(',')}?subject=${encodeURIComponent(asunto)}&body=${encodeURIComponent('(Adjuntar el PDF descargado: ' + actual.nombre + ')\n\n' + cuerpo)}`;
   }
 }
 function nuevo(){
