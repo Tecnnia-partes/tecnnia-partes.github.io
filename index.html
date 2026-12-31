@@ -248,7 +248,7 @@ textarea{field-sizing:content}
     </div>
     <p class="nota" id="nInst"></p>
     <p class="nota" id="protegido"></p>
-    <p class="nota">Versión 5 · 31/12/2026</p>
+    <p class="nota">Versión 6 · 31/12/2026</p>
   </details>
 </section>
 </main>
@@ -314,7 +314,8 @@ function horasEntre(a, b){
   return d > 720 && m(b) < m(a) ? null : Math.floor((d + 15) / 30) / 2;
 }
 const conComa = n => String(n).replace('.', ',');
-const horasAuto = () => { const h = horasEntre($('hinicio').value, $('hsalida').value); return h == null ? '' : conComa(h); };
+const MINIMO = 1;   // en asistencia técnica se cobra como mínimo una hora
+const horasAuto = () => { const h = horasEntre($('hinicio').value, $('hsalida').value); return h == null ? '' : conComa(tipoParte() === 'AT' ? Math.max(MINIMO, h) : h); };
 let ultimaAuto = '';
 // Las horas salen solas al cambiar la entrada o la salida; si el técnico las ha cambiado a mano, se respetan.
 function ponerHoras(){
@@ -329,7 +330,7 @@ function resumenFirma(d){
   if (d.tipo === 'MA') r.push('Desplazamiento incluido');
   if (d.tipo === 'AT') r.push(d.zonaD ? 'Desplazamiento: zona ' + d.zonaD : num(d.desplaz) ? 'Con desplazamiento' : 'Sin desplazamiento');
   r.push('Entrada ' + (d.hinicio || '-'), 'Salida ' + (d.hsalida || '-'));
-  if (h != null) r.push(conComa(h) + ' h');
+  if (h != null) r.push(conComa(h) + ' h' + (d.tipo === 'AT' && h === MINIMO && horasEntre(d.hinicio, d.hsalida) < MINIMO ? ' (mínimo)' : ''));
   return r.join(' · ');
 }
 function faltaHora(){

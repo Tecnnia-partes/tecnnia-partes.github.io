@@ -1,6 +1,6 @@
 // Partes SAT Tecnnia: guarda la app en la tablet para que funcione sin cobertura.
 // Al cambiar la app, subir el número de versión para que las tablets cojan la nueva.
-const VERSION = 'partes-sat-v5';
+const VERSION = 'partes-sat-v6';
 const ARCHIVOS = ['./', './index.html', './manifest.json', './logo-tecnnia.png', './icono-192.png', './icono-512.png'];
 
 self.addEventListener('install', e => {
